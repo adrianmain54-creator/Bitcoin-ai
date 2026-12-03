@@ -28,9 +28,9 @@ jobs:
           import time
           import urllib.request
           import zipfile
-          from calendar import monthrange
           from urllib.error import HTTPError
           from datetime import datetime, timezone
+          from bitcoin_ai.archive_fallback import fetch_month_from_daily
           
           base = "https://data.binance.vision/data/spot"
           now = datetime.now(timezone.utc)
@@ -69,20 +69,11 @@ jobs:
           from datetime import timedelta
           yesterday = (now - timedelta(days=1)).date()
           
-          def fetch_month_from_daily(year, month):
-              last_day = monthrange(year, month)[1]
-              for day_number in range(1, last_day + 1):
-                  day = datetime(year, month, day_number, tzinfo=timezone.utc).date()
-                  if day > yesterday:
-                      break
-                  period = day.isoformat()
-                  try:
-                      fetch_archive("daily", period)
-                      print(f"Downloaded daily fallback archive: {period}")
-                  except HTTPError as exc:
-                      if exc.code != 404 or day < yesterday - timedelta(days=1):
-                          raise RuntimeError(f"Missing historical daily archive {period}: {exc}") from exc
-                      print(f"Recent daily archive not yet available: {period} ({exc})")
+          def download_missing_month(year, month):
+              missing_recent = fetch_month_from_daily(fetch_archive, year, month, yesterday)
+              print(f"Downloaded daily fallback archives for {year}-{month:02d}")
+              for period in missing_recent:
+                  print(f"Recent daily archive not yet available: {period}")
           
           year, month = first_year, first_month
           while (year, month) < (now.year, now.month):
@@ -94,7 +85,7 @@ jobs:
                   if exc.code != 404:
                       raise
                   print(f"Monthly archive unavailable; falling back to daily files: {period}")
-                  fetch_month_from_daily(year, month)
+                  download_missing_month(year, month)
               month += 1
               if month == 13:
                   year, month = year + 1, 1
