@@ -411,3 +411,6 @@ python -m bitcoin_ai.historical_overlap_audit --csv btc-daily.csv --output histo
 ```
 
 The audit fails closed if any venue has too little overlap, stale overlapping candles, malformed or duplicate local timestamps, or close-price divergence above the configured tolerance. The resulting JSON is uploaded with the research report and source CSV. Only the recent overlap is independently corroborated; older archive history remains single-source. This check does not establish holdout freshness, strategy quality, or profitability and does not execute trades.
+
+
+The overlap audit requires **every** candle in each provider's recent validation window to exist in the long-history CSV. A merely large partial overlap is not sufficient: missing recent archive candles fail the workflow before strategy evaluation.
