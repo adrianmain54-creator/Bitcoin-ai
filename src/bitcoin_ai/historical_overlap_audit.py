@@ -101,6 +101,12 @@ def audit_public_history_overlap(
                 f"{name}: only {len(overlap)} overlapping daily candles; "
                 f"{min_overlap} required"
             )
+        if len(overlap) != len(bars):
+            missing = len(bars) - len(overlap)
+            raise HistoricalOverlapAuditError(
+                f"{name}: local archive is missing {missing} candles from the "
+                "provider's recent validation window"
+            )
         deviations = []
         for stamp, source_close in overlap:
             try:
