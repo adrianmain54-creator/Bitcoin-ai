@@ -63,6 +63,21 @@ def test_three_venues_confirm_recent_overlap(tmp_path):
     assert report["holdout_status"] == "not_assessed"
 
 
+def test_missing_recent_archive_candles_fails_even_with_minimum_overlap(tmp_path):
+    local_rows = fixture_csv(tmp_path / "btc.csv", count=25)
+    provider_rows = [
+        ((NOW - timedelta(days=30 - index)).isoformat(), 100.0 + index)
+        for index in range(30)
+    ]
+    with pytest.raises(HistoricalOverlapAuditError, match="missing 5 candles"):
+        audit_public_history_overlap(
+            tmp_path / "btc.csv",
+            ingestor=FakeIngestor(rows=bars_from_rows(provider_rows)),
+            now=NOW,
+            min_overlap=20,
+        )
+
+
 def test_divergent_venue_fails_closed(tmp_path):
     rows = fixture_csv(tmp_path / "btc.csv")
     bad = bars_from_rows(rows, change_at=12, change_by=5)
