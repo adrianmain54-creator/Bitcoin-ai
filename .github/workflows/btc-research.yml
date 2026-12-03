@@ -28,6 +28,8 @@ jobs:
           import time
           import urllib.request
           import zipfile
+          from calendar import monthrange
+          from urllib.error import HTTPError
           from datetime import datetime, timezone
           
           base = "https://data.binance.vision/data/spot"
@@ -62,31 +64,54 @@ jobs:
                           if close > 0:
                               records[open_ms] = close
 
-          # Binance's documented Spot archive layout is monthly/daily, not annual.
+          # Binance monthly archives can lag at a month boundary. If a completed
+          # month's ZIP is not published yet (HTTP 404), assemble it from daily ZIPs.
+          from datetime import timedelta
+          yesterday = (now - timedelta(days=1)).date()
+          
+          def fetch_month_from_daily(year, month):
+              last_day = monthrange(year, month)[1]
+              for day_number in range(1, last_day + 1):
+                  day = datetime(year, month, day_number, tzinfo=timezone.utc).date()
+                  if day > yesterday:
+                      break
+                  period = day.isoformat()
+                  try:
+                      fetch_archive("daily", period)
+                      print(f"Downloaded daily fallback archive: {period}")
+                  except HTTPError as exc:
+                      if exc.code != 404 or day < yesterday - timedelta(days=1):
+                          raise RuntimeError(f"Missing historical daily archive {period}: {exc}") from exc
+                      print(f"Recent daily archive not yet available: {period} ({exc})")
+          
           year, month = first_year, first_month
           while (year, month) < (now.year, now.month):
-              fetch_archive("monthly", f"{year}-{month:02d}")
-              print(f"Downloaded monthly archive: {year}-{month:02d}")
+              period = f"{year}-{month:02d}"
+              try:
+                  fetch_archive("monthly", period)
+                  print(f"Downloaded monthly archive: {period}")
+              except HTTPError as exc:
+                  if exc.code != 404:
+                      raise
+                  print(f"Monthly archive unavailable; falling back to daily files: {period}")
+                  fetch_month_from_daily(year, month)
               month += 1
               if month == 13:
                   year, month = year + 1, 1
-
+          
           # Pull completed days from the current month; the newest one or two
           # files may not have propagated yet, but older missing files are fatal.
-          from datetime import timedelta
           day = datetime(now.year, now.month, 1, tzinfo=timezone.utc)
-          yesterday = (now - timedelta(days=1)).date()
           while day.date() <= yesterday:
               period = day.date().isoformat()
               try:
                   fetch_archive("daily", period)
                   print(f"Downloaded daily archive: {period}")
-              except Exception as exc:
-                  if day.date() < yesterday - timedelta(days=1):
+              except HTTPError as exc:
+                  if exc.code != 404 or day.date() < yesterday - timedelta(days=1):
                       raise RuntimeError(f"Missing historical daily archive {period}: {exc}") from exc
                   print(f"Recent daily archive not yet available: {period} ({exc})")
               day += timedelta(days=1)
-
           ordered = sorted(records.items())
           expected_start = datetime(2017, 8, 17, tzinfo=timezone.utc).date()
           expected_days = (yesterday - expected_start).days + 1
