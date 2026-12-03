@@ -127,6 +127,8 @@ jobs:
 
           print(f"Saved {len(ordered)} completed Binance BTC/USDT daily candles.")
           print(f"History: {datetime.fromtimestamp(ordered[0][0] / 1000, timezone.utc).date()} to {latest_date}")
+      - name: Cross-check recent archive history against Binance, Kraken, and Coinbase
+        run: python -m bitcoin_ai.historical_overlap_audit --csv btc-daily.csv --output historical-overlap-audit.json
       - name: Run walk-forward research and robustness checks
         run: |
           bitcoin-ai research-lab --csv btc-daily.csv --train-bars 365 --test-bars 90 --bootstrap-trials 1000 --json > research-report.json
@@ -160,5 +162,6 @@ jobs:
           name: bitcoin-ai-btc-research
           path: |
             research-report.json
+            historical-overlap-audit.json
             btc-daily.csv
           retention-days: 30
