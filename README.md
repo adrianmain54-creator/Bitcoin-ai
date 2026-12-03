@@ -400,3 +400,14 @@ python -m bitcoin_ai.research_review_catalog \
 ```
 
 This recomputes each bundle's own verification, requires the supplied manifest IDs to match the catalog exactly (no missing or extra bundles), and compares the recorded comparison/plan/receipt IDs and artifact hashes. It detects changed or substituted files relative to the saved catalog. It cannot prove who created the catalog or that it was never replaced; retain a trusted catalog copy separately. Verification is read-only and grants no execution authority.
+
+
+### Independent venue check for long-history research
+
+The manually dispatched BTC historical-research workflow downloads the full daily Binance archive for walk-forward analysis. Before strategy evaluation, it now cross-checks the most recent overlapping daily candles against fresh Binance, Kraken, and Coinbase histories:
+
+```bash
+python -m bitcoin_ai.historical_overlap_audit --csv btc-daily.csv --output historical-overlap-audit.json
+```
+
+The audit fails closed if any venue has too little overlap, stale overlapping candles, malformed or duplicate local timestamps, or close-price divergence above the configured tolerance. The resulting JSON is uploaded with the research report and source CSV. Only the recent overlap is independently corroborated; older archive history remains single-source. This check does not establish holdout freshness, strategy quality, or profitability and does not execute trades.
