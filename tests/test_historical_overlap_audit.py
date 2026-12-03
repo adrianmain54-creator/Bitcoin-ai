@@ -122,12 +122,17 @@ def test_timezone_naive_local_timestamp_is_rejected(tmp_path):
 def test_stale_overlap_fails_closed(tmp_path):
     rows = fixture_csv(tmp_path / "btc.csv")
     old_rows = [
-        ((NOW - timedelta(days=10 - index)).isoformat(), 100.0 + index)
+        ((NOW - timedelta(days=40 - index)).isoformat(), 100.0 + index)
         for index in range(30)
     ]
+    stale_path = tmp_path / "stale-btc.csv"
+    with stale_path.open("w", newline="", encoding="utf-8") as handle:
+        writer = csv.writer(handle)
+        writer.writerow(["timestamp", "close"])
+        writer.writerows(old_rows)
     with pytest.raises(HistoricalOverlapAuditError, match="stale"):
         audit_public_history_overlap(
-            tmp_path / "btc.csv",
+            stale_path,
             ingestor=FakeIngestor(rows=bars_from_rows(old_rows)),
             now=NOW,
         )
