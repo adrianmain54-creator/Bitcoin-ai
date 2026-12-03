@@ -155,22 +155,22 @@ jobs:
           report = json.load(open("research-report.json", encoding="utf-8"))
           eligibility = report["paper_trial_eligibility"]
           with open(__import__("os").environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as out:
-              out.write("# Bitcoin AI — BTC historical research\\n\\n")
-              out.write(f"- Folds: **{report['fold_count']}**\\n")
-              out.write(f"- Out-of-sample returns: **{report['out_of_sample_returns']}**\\n")
-              out.write(f"- Strategy OOS: **{report['out_of_sample_metrics']['total_return_pct']}%**\\n")
-              out.write(f"- Buy-and-hold OOS: **{report['buy_and_hold_metrics']['total_return_pct']}%**\\n")
-              out.write(f"- Strategy at 2x estimated costs: **{report['out_of_sample_metrics_at_2x_cost']['total_return_pct']}%**\\n")
-              out.write(f"- Paper-forward trial eligibility: **{'ELIGIBLE' if eligibility['eligible'] else 'NOT ELIGIBLE'}**\\n\\n")
-              out.write("## Out-of-sample performance by market regime\\n\\n")
-              out.write("| Regime | Bars | Strategy | Buy & hold |\\n|---|---:|---:|---:|\\n")
+              out.write("# Bitcoin AI — BTC historical research\n\n")
+              out.write(f"- Folds: **{report['fold_count']}**\n")
+              out.write(f"- Out-of-sample returns: **{report['out_of_sample_returns']}**\n")
+              out.write(f"- Strategy OOS: **{report['out_of_sample_metrics']['total_return_pct']}%**\n")
+              out.write(f"- Buy-and-hold OOS: **{report['buy_and_hold_metrics']['total_return_pct']}%**\n")
+              out.write(f"- Strategy at 2x estimated costs: **{report['out_of_sample_metrics_at_2x_cost']['total_return_pct']}%**\n")
+              out.write(f"- Paper-forward trial eligibility: **{'ELIGIBLE' if eligibility['eligible'] else 'NOT ELIGIBLE'}**\n\n")
+              out.write("## Out-of-sample performance by market regime\n\n")
+              out.write("| Regime | Bars | Strategy | Buy & hold |\n|---|---:|---:|---:|\n")
               for regime, metrics in report["out_of_sample_regime_metrics"].items():
-                  out.write(f"| {regime} | {metrics['observations']} | {metrics['strategy']['total_return_pct']}% | {metrics['buy_and_hold']['total_return_pct']}% |\\n")
+                  out.write(f"| {regime} | {metrics['observations']} | {metrics['strategy']['total_return_pct']}% | {metrics['buy_and_hold']['total_return_pct']}% |\n")
               if eligibility["reasons"]:
-                  out.write("\\n## Promotion gate findings\\n")
+                  out.write("\n## Promotion gate findings\n")
                   for reason in eligibility["reasons"]:
-                      out.write(f"- {reason}\\n")
-              out.write("\\nResearch only. Historical performance is not a forecast. No exchange orders are submitted.\\n")
+                      out.write(f"- {reason}\n")
+              out.write("\nResearch only. Historical performance is not a forecast. No exchange orders are submitted.\n")
           PY
       - name: Upload full research report and source candles
         uses: actions/upload-artifact@v4
