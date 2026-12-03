@@ -57,3 +57,23 @@ def test_month_fallback_does_not_hide_non_404_http_errors():
 def test_month_fallback_rejects_invalid_calendar_arguments(year, month, yesterday):
     with pytest.raises(ValueError):
         fetch_month_from_daily(lambda *_: None, year, month, yesterday)
+
+
+def test_month_fallback_stops_at_yesterday_and_does_not_request_future_days():
+    fetched = []
+    missing = fetch_month_from_daily(
+        lambda kind, period: fetched.append(period),
+        2026, 12, date(2026, 12, 3),
+    )
+    assert fetched == ["2026-12-01", "2026-12-02", "2026-12-03"]
+    assert missing == []
+
+
+def test_month_fallback_handles_leap_february():
+    fetched = []
+    fetch_month_from_daily(
+        lambda kind, period: fetched.append(period),
+        2028, 2, date(2028, 2, 29),
+    )
+    assert len(fetched) == 29
+    assert fetched[-1] == "2028-02-29"
